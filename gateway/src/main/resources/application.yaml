@@ -1,0 +1,43 @@
+server:
+  port: 8000
+  shutdown: graceful
+spring:
+  application:
+    name: gateway
+  threads:
+    virtual:
+      enabled: true
+  http:
+    clients:
+      connect-timeout: 500ms
+      read-timeout: 1s
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: catalog
+              uri: ${shop.catalog.url:http://localhost:8083}
+              predicates:
+                - Path=/api/products/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    id: catalog
+                    fallbackUri: forward:/fallback/catalog
+                    statusCodes: 500,502,503
+                - name: Retry
+                  args:
+                    retries: 2
+                    series: SERVER_ERROR
+                    methods: GET
+resilience4j:
+  circuitbreaker:
+    instances:
+      catalog:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+  timelimiter:
+    instances:
+      catalog:
+        timeout-duration: 3s

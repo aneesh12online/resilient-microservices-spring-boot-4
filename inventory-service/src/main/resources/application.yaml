@@ -1,0 +1,32 @@
+server:
+  port: 8082
+  shutdown: graceful
+spring:
+  application:
+    name: inventory-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://localhost:5432/shop
+    username: shop
+    password: ${DB_PASSWORD:shop}
+    hikari:
+      maximum-pool-size: 10
+      # fail fast instead of queueing behind a stuck database
+      connection-timeout: 500
+      max-lifetime: 600000
+      # the server cancels a statement that runs too long
+      connection-init-sql: SET statement_timeout = '1500ms'
+  sql:
+    init:
+      mode: always
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all
+      properties:
+        delivery.timeout.ms: 4000
+        request.timeout.ms: 2000
+    consumer:
+      auto-offset-reset: earliest
